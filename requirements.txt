@@ -1,0 +1,23 @@
+ # Bot do Telegram. O extra [job-queue] traz o APScheduler integrado
+ # que usamos para rodar a checagem de precos de tempos em tempos
+
+ python-telegram-bot[job-queue]==21.6
+
+
+ # ORM: traduz classes Python em tabelas SQL
+ SQLAlchemy==2.0.35
+
+# Le variaveis do arquivo .env (token do bot etc.) sem deixa-las no codigo
+python-dotenv==1.0.1
+
+
+# Requisicoes HTTP (usado no scraping do monitor de precos)
+requests==2.32.3
+
+
+# Parser de HTML: transforma a pagina em uma arvore navegavel
+beautifulsoup4==4.12.3
+lxml==5.3.0
+
+# Testes
+pytest==8.3.3

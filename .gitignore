@@ -1,0 +1,20 @@
+# Ambiente virtual
+.venv/
+venv/
+
+# Segredos (token do bot). Use o .env.exemplo como modelo
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Banco local
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
