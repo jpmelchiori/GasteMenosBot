@@ -1,7 +1,7 @@
 import logging
 
-from telegram import Update
-from telegram.ext import Application, CommandHandler
+from telegram import Update  # pyright: ignore[reportMissingImports]
+from telegram.ext import Application, CommandHandler  # pyright: ignore[reportMissingImports]
 
 from app.config import TELEGRAM_TOKEN
 from app.handlers import basico
