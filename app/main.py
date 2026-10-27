@@ -4,6 +4,7 @@ from telegram import Update  # pyright: ignore[reportMissingImports]
 from telegram.ext import Application, CommandHandler  # pyright: ignore[reportMissingImports]
 
 from app.config import TELEGRAM_TOKEN
+from app.db import criar_tabelas
 from app.handlers import basico
 
 logging.basicConfig(
@@ -36,6 +37,7 @@ def montar_aplicacao() -> Application:
 
 
 def main() -> None:
+    criar_tabelas()
     application = montar_aplicacao()
     logger.info("Iniciando polling (Ctrl+C para parar)")
     application.run_polling(allowed_updates=Update.ALL_TYPES)

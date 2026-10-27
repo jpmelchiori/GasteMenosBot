@@ -32,7 +32,7 @@ class Base(DeclarativeBase):
 class Usuario(Base):
     __tablename__ = "usuarios"
     
-    id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     
     # O id do Telegram e um numero grande, por isso BigInteger
     # unique=True: um registro por pessoa
@@ -57,10 +57,10 @@ class Gasto(Base):
     __tablename__ = "gastos" 
     
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuario.id"), index=True)  
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"), index=True)  
     
     descricao: Mapped[str] = mapped_column(String(200))
-    valor_centavos: Mapped[str] = mapped_column(Integer)
+    valor_centavos: Mapped[int] = mapped_column(Integer)
     categoria: Mapped[str] = mapped_column(String(45), index=True)  
     
     
@@ -95,7 +95,7 @@ class Produto(Base):
     menor_preco_centavos: Mapped[int | None] = mapped_column(Integer)
     ultimo_preco_centavos: Mapped[int | None] = mapped_column(Integer)
     
-    ativo: Mapped[Boolean] = mapped_column(Boolean, default=True)
+    ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     
     #armazenar o erro da ultima tentativa de chegagem
     ultima_chegagem: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=utc_atual)
@@ -111,13 +111,20 @@ class Produto(Base):
       # delete-orphan: se um registro de histórico for removido da lista produto.historico, ele é apagado do banco. Ele não fica órfão, sem produto.
     
     def __repr__(self) -> str:
-        return f"<Produto id={self.id} titulo{self.titulo!r}>"
-    
-    
-          
-    
+        return f"<Produto id={self.id} titulo={self.titulo!r}>"
 
-    
-    
-    
-    
+
+# Cada checagem de preco vira uma linha aqui, para montar o historico do produto
+class HistoricoProduto(Base):
+    __tablename__ = "historico_produtos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    produto_id: Mapped[int] = mapped_column(ForeignKey("produtos.id"), index=True)
+
+    preco_centavos: Mapped[int] = mapped_column(Integer)
+    verificado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_atual)
+
+    produto: Mapped[Produto] = relationship(back_populates="historico")
+
+    def __repr__(self) -> str:
+        return f"<HistoricoProduto produto_id={self.produto_id} {self.preco_centavos}c>"

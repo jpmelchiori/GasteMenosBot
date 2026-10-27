@@ -17,7 +17,7 @@ def _obrigatorio(nome: str) -> str:
     valor = os.getenv(nome)
     if not valor or valor.startswith("coloque_"):
         raise RuntimeError(
-            f"A variável {nome} não está definida"
+            f"A variável {nome} não está definida. "
             f"Copie o .env.exemplo para .env e preenche corretamente os valores."
         )
     return valor
