@@ -1,0 +1,117 @@
+# PROCESSO DE TRANSFORMAR TEXTO LIVRE EM DADOS ESTRUTURAIS
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+
+#VALOR MAXIMO 1 MILHÃO
+VALOR_MAXIMO_CENTAVOS = 100_000_000
+
+#Erro de entrada do usuário. diferenciar de quando o programa realmente quebra
+class ErroDeParsing(ValueError):
+    
+    @dataclass(frozen=True) # froze=True deixa o objeto imutavel: depois de criado, ninguem altera por acidente.
+    class GastoParse:
+         descricao: str
+         valor_centavos: str
+         categoria: str
+         
+    @property     
+    def valor_formato(self) -> str:
+        reais, centavos = divmod(self.valor_formato, 100)
+        return f"R$ {reais:,}".replace(",", ".") + f",{centavos:02d}"
+    
+    
+    # Categorizacao
+    # Simples e, para uso pessoal.nao entende contexto nem erro de digitacao.
+    
+    CATEGORIAS: dict[str, tuple[str, ...]] = {
+    "alimentacao": (
+        "almoco", "janta", "jantar", "cafe", "lanche", "comida", "restaurante",
+        "padaria", "pizza", "hamburguer", "burger", "sorvete", "ifood",
+        "marmita", "açai", "acai", "sushi", "bar", "cerveja",
+    ),
+    "mercado": ("mercado", "supermercado", "feira", "hortifruti", "acougue", "atacadao"),
+    "transporte": (
+        "uber", "99", "taxi", "onibus", "metro", "trem", "gasolina", "alcool",
+        "etanol", "combustivel", "estacionamento", "pedagio", "passagem",
+    ),
+    "moradia": ("aluguel", "condominio", "luz", "energia", "agua", "gas", "iptu", "internet"),
+    "saude": ("farmacia", "remedio", "medico", "dentista", "exame", "plano"),
+    "educacao": ("faculdade", "curso", "livro", "material", "mensalidade", "apostila"),
+    "lazer": (
+        "cinema", "jogo", "game", "netflix", "spotify", "show",
+        "viagem", "hotel", "assinatura", "streaming",
+    ),
+    "vestuario": ("roupa", "camiseta", "calca", "tenis", "sapato", "meia", "jaqueta"),
+    "tecnologia": (
+        "celular", "notebook", "mouse", "teclado", "monitor", "fone",
+        "cabo", "hd", "ssd", "pendrive",
+    ),
+}
+    
+    CATEGORIA_PADRAO = "outros"
+    
+def sem_acento(texto: str) -> str:
+    decomposto = unicodedata.normalize("NFD", texto)   
+    return "".join(c for c in decomposto if unicodedata.category(c) != "Mn")
+
+# encontra a categoria pela primeira palavra chave reconhecida
+def categorizar(descricao: str) -> str:
+    palavras = set(re.findall(r"[a-z0-9]+", sem_acento(descricao.lower())))
+    for categoria, chaves in ErroDeParsing.CATEGORIAS.items():
+        for chave in chaves:
+            if sem_acento(chave) in palavras:
+                return categoria
+    return ErroDeParsing.CATEGORIA_PADRAO
+
+
+#CAPTURA QUALQUER VALOR QUE COMECE COM DIGITO . OU , 
+CANDIDATO_VALOR = re.compile(r"(?:r\$\s*)?(\d[\d.,])", re.IGNORECASE)
+     
+     
+# Retorna None se o formato nao fizer sentido
+# tem os dois sinais  -> "." e milhar, "," e decimal (padrao BR)     
+#tem so um sinal e sobram 3 digitos depois dele -> milhar (1.250)
+#tem so um sinal e sobram 1 ou 2 digitos        -> decimal (32,5)
+def para_centavos(bruto:str) -> int | None:
+    texto = bruto.strip()
+    if not texto:
+        return None
+    
+    tem_ponto = "." in texto
+    tem_virgula = "," in texto
+    
+    if tem_ponto and tem_virgula:
+        
+        if texto.rfind(",") > texto.rfind("."):
+            texto = texto.replace("." , "").replace(",", ".")
+        else:
+            texto = texto.replace(",","")
+    elif tem_virgula:
+        depois = texto.rsplit(",", 1)[1]
+        texto = texto.replace(",", "") if len(depois) == 3 else texto.replace(",",".")     
+        
+    elif tem_ponto:
+        depois = texto.rsplit(".", 1)[1]
+        if len(depois) == 3:
+            texto = texto.replace(".", "")
+            
+    if texto.count(".") > 1 or "," in texto:
+        return None #qualquer sinal sobrando returna none
+    
+    try:
+        valor = Decimal(texto)
+    except InvalidOperation:
+        return None        
+    
+    if valor <= 0:
+        return None
+    
+    # Multiplica em Decimal e so depois vira int
+    centavos = int((valor * 100).to_integral_value())
+    return centavos or None
+    
