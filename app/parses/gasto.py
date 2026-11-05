@@ -115,3 +115,40 @@ def para_centavos(bruto:str) -> int | None:
     centavos = int((valor * 100).to_integral_value())
     return centavos or None
     
+    
+    
+def parse_gasto(mensagem: str) -> GastoParseado:    
+    """
+    Interpreta uma mensagem como "almoco 32,50"
+
+    Aceita o valor em qualquer posicao ("32,50 almoco" funciona igual).
+    Levanta ErroDeParsing quando nao da para interpretar com seguranca.
+    """
+    
+    texto = (mensagem or "").strip
+    if not texto:
+        raise ErroDeParsing("Mensagem vazia")
+    
+    
+    achados = [
+        (m.start(), m.end(), m.group(1))
+        for m in _CANDIDATO_VALOR.finditer(texto)
+    ]
+    
+    validos = [(ini, fim, c) for ini, fim, c in achados if para_centavos(c) is not None]
+    
+    if not validos:
+        raise ErroDeParsing(
+            "Valor não encontrado na mensagem"
+        )
+        
+        
+    # tratamento de ambiguidade, fazer recusa de valores ambiguos 
+    if len(validos) > 1:
+        encontrados = ", ".join(c for _, _, c in validos)
+        raise ErroDeParsing(
+            f"Encontrei mais de um numero({encontrados} e nao sei o valor)"
+            f"Envie somente a descricao e um valor"
+        )    
+        
+        
