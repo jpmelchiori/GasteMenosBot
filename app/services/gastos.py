@@ -23,41 +23,105 @@ class Resumo:
     inicio: datetime
     fim: datetime
     linhas: tuple[LinhaResumo, ...]
-        
-        
+
     @property
     def total_centavos(self) -> int:
         return sum(linha.total_centavos for linha in self.linhas)
-    
-    
+
     @property
     def quantidade(self) -> int:
         return sum(linha.quantidade for linha in self.linhas)
-    
-    def registrar(sessao: Session, usuario: Usuario, parseado: GastoParse) -> Gasto:
-        #Grava um gasto já interpretado pelo parser
-        
-        gasto = Gasto(
-                usuario_id=usuario.id,
-                descricao=parseado.descricao,
-                valor_centavos=parseado.valor_centavos,
-                categoria=parseado.categoria,
-        )
-        sessao.add(gasto)
-        sessao.flush()
-        return gasto
-    
+
+
+def registrar_gasto(sessao: Session, usuario: Usuario, parseado: GastoParse) -> Gasto:
+    # Grava um gasto já interpretado pelo parser
+
+    gasto = Gasto(
+        usuario_id=usuario.id,
+        descricao=parseado.descricao,
+        valor_centavos=parseado.valor_centavos,
+        categoria=parseado.categoria,
+    )
+    sessao.add(gasto)
+    sessao.flush()
+    return gasto
+
+
 def _inicio_do_mes(referencia: datetime) -> datetime:
-            return referencia.replace(day=1, hour=0, minuto=0, second=0, microsecond=0)
+    return referencia.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def _inicio_do_mes_seguinte(referencia: datetime) -> datetime:
+    # Calcular o último dia exige saber se o mês tem 28, 29, 30 ou 31 dias.
+    # Por isso usamos o início do mês seguinte.
+
+    inicio = _inicio_do_mes(referencia)
+    if inicio.month == 12:
+        return inicio.replace(year=inicio.year + 1, month=1)
+    return inicio.replace(month=inicio.month + 1)
+
+
+def resumo_mensal(
+    sessao: Session, usuario: Usuario, referencia: datetime | None = None
+) -> Resumo:
+    # Soma os gastos do mês agrupados por categoria
+
+    referencia = referencia or datetime.now(timezone.utc)
+    inicio = _inicio_do_mes(referencia)
+    fim = _inicio_do_mes_seguinte(referencia)
+
+    consulta = (
+        select(
+            Gasto.categoria,
+            func.sum(Gasto.valor_centavos),
+            func.count(Gasto.id),
+        )
+        .where(
+            Gasto.usuario_id == usuario.id,
+            Gasto.data >= inicio,
+            Gasto.data < fim,
+        )
+        .group_by(Gasto.categoria)
+        .order_by(func.sum(Gasto.valor_centavos).desc())
+    )
+
+    linhas = tuple(
+        LinhaResumo(categoria=cat, total_centavos=int(total or 0), quantidade=int(qtd))
+        for cat, total, qtd in sessao.execute(consulta).all()
+    )
+    return Resumo(inicio=inicio, fim=fim, linhas=linhas)
+
+def ultimos(sessao: Session, usuario: Usuario, limite: int = 10) -> list[Gasto]:
+    #ultimos gastos lançados do mais recente ao mais antigo
+
+    consulta = (
+        select(Gasto)
+        .where(Gasto.usuario_id == usuario.id)
+        .order_by(Gasto.criado_em.desc())
+        .limit(limite)
+    )
+    return list(sessao.scalars(consulta))
+
+
+def apagar_ultimo_lancamento(sessao: Session, usuario:Usuario) -> Gasto | None:
     
+    consulta = (
+        select(Gasto)
+        .where(Gasto.usuario_id == usuario.id)
+        .order_by(Gasto.criado_em.desc())
+        .limit(1)
+    )
+    gasto = sessao.scalar(consulta)
+    if gasto is None:
+        return None
+    sessao.delete(gasto)
+    return gasto
+
+
+def apagar_todos_gastos(sessao:Session, usuario:Usuario) -> int:
+    resultado = sessao.execute(delete(Gasto).where(Gasto.usuario_id == usuario.id))
+    return int(resultado.rowcount or 0)
+
+
+
     
-def _inicio_do_mes_seguinte(referencia:datetime) -> datetime:
-        # calcular o ultimo dia exige saber se o mes tem 28, 29, 30 ou 31 dias. por isso usamos o inicio do mes seguinte
-        
-        inicio = _inicio_do_mes(referencia)
-        if inicio.month == 12:
-            return inicio.replace(year=inicio.year + 1, month=1)      
-        return inicio.replace(month=inicio.month + 1)
-    
-     
-            
