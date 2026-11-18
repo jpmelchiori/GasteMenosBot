@@ -124,4 +124,16 @@ def apagar_todos_gastos(sessao:Session, usuario:Usuario) -> int:
 
 
 
+def media_diaria_centavos(resumo: Resumo, hoje: datetime | None = None) -> int:
+    hoje = hoje or datetime.now(timezone.utc)
+    dias = max((hoje - resumo.inicio) / timedelta(days = 1), 1.0)
+    return int(resumo.total_centavos / dias)
+
+
+
+    
+    
+
+
+
     
