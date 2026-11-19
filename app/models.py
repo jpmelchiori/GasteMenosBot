@@ -97,8 +97,8 @@ class Produto(Base):
     
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     
-    #armazenar o erro da ultima tentativa de chegagem
-    ultima_chegagem: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=utc_atual)
+    #armazenar o erro da ultima tentativa de checagem
+    ultima_checagem: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ultimo_erro: Mapped[str | None] = mapped_column(Text)
     
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_atual)

@@ -130,7 +130,7 @@ def parse_gasto(mensagem: str) -> GastoParse:
 
     texto = (mensagem or "").strip()
     if not texto:
-        raise ErroDeParsing("Mensagem vazia")
+        raise ErroDeParsing("A mensagem veio vazia.")
 
 
     achados = [
@@ -142,7 +142,7 @@ def parse_gasto(mensagem: str) -> GastoParse:
 
     if not validos:
         raise ErroDeParsing(
-            "Valor não encontrado na mensagem"
+            "Não encontrei o valor do gasto nessa mensagem."
         )
 
 
@@ -150,8 +150,8 @@ def parse_gasto(mensagem: str) -> GastoParse:
     if len(validos) > 1:
         encontrados = ", ".join(c for _, _, c in validos)
         raise ErroDeParsing(
-            f"Encontrei mais de um numero({encontrados} e nao sei o valor)"
-            f"Envie somente a descricao e um valor"
+            f"Encontrei mais de um número ({encontrados}) e não sei qual deles é o valor. "
+            "Use só um número por mensagem."
         )
 
     inicio, fim, bruto = validos[0]
@@ -160,7 +160,7 @@ def parse_gasto(mensagem: str) -> GastoParse:
 
     if centavos > VALOR_MAXIMO_CENTAVOS:
         raise ErroDeParsing(
-            "Valor parece alto demais para um gasto. Confira novamente"
+            "Esse valor passa de R$ 1.000.000. Confere se digitou certo?"
         )
 
 
@@ -171,7 +171,7 @@ def parse_gasto(mensagem: str) -> GastoParse:
 
     if not descricao:
         raise ErroDeParsing(
-            "Insira uma descrição do gasto"
+            "Faltou dizer com o que foi o gasto."
         )
 
     descricao = descricao[:200] #limita tamanho da coluna no banco. evito erro em producao

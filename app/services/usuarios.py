@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session  # type: ignore[reportMissingImports]
 from app.models import Usuario
 
 
-def obter_ou_criar(sessao: Session, telegram_id: int, nome: str | None) -> Usuario:
+def obter_ou_criar(sessao: Session, telegram_id: int, nome: str | None = None) -> Usuario:
     # Busca o usuario pelo id do Telegram, ou cria se for a primeira vez
     usuario = sessao.scalar(select(Usuario).where(Usuario.telegram_id == telegram_id))
     if usuario is not None:

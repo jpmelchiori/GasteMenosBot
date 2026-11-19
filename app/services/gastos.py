@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.config import FUSO
 from app.models import Gasto, Usuario
 from app.parsers.gasto import GastoParse
 
@@ -47,8 +48,17 @@ def registrar_gasto(sessao: Session, usuario: Usuario, parseado: GastoParse) -> 
     return gasto
 
 
+def para_local(momento: datetime) -> datetime:
+    # O SQLite devolve datas sem fuso. Elas foram gravadas em UTC.
+    if momento.tzinfo is None:
+        momento = momento.replace(tzinfo=timezone.utc)
+    return momento.astimezone(FUSO)
+
+
 def _inicio_do_mes(referencia: datetime) -> datetime:
-    return referencia.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # O mes vira a meia-noite do horario local, nao do UTC
+    local = para_local(referencia)
+    return local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
 def _inicio_do_mes_seguinte(referencia: datetime) -> datetime:
@@ -78,8 +88,9 @@ def resumo_mensal(
         )
         .where(
             Gasto.usuario_id == usuario.id,
-            Gasto.data >= inicio,
-            Gasto.data < fim,
+            # O banco guarda UTC, entao a comparacao tambem precisa ser em UTC
+            Gasto.data >= inicio.astimezone(timezone.utc),
+            Gasto.data < fim.astimezone(timezone.utc),
         )
         .group_by(Gasto.categoria)
         .order_by(func.sum(Gasto.valor_centavos).desc())
@@ -97,7 +108,7 @@ def ultimos(sessao: Session, usuario: Usuario, limite: int = 10) -> list[Gasto]:
     consulta = (
         select(Gasto)
         .where(Gasto.usuario_id == usuario.id)
-        .order_by(Gasto.criado_em.desc())
+        .order_by(Gasto.criado_em.desc(), Gasto.id.desc())  # id desempata lancamentos no mesmo instante
         .limit(limite)
     )
     return list(sessao.scalars(consulta))
@@ -108,7 +119,7 @@ def apagar_ultimo_lancamento(sessao: Session, usuario:Usuario) -> Gasto | None:
     consulta = (
         select(Gasto)
         .where(Gasto.usuario_id == usuario.id)
-        .order_by(Gasto.criado_em.desc())
+        .order_by(Gasto.criado_em.desc(), Gasto.id.desc())  # id desempata lancamentos no mesmo instante
         .limit(1)
     )
     gasto = sessao.scalar(consulta)
@@ -128,12 +139,6 @@ def media_diaria_centavos(resumo: Resumo, hoje: datetime | None = None) -> int:
     hoje = hoje or datetime.now(timezone.utc)
     dias = max((hoje - resumo.inicio) / timedelta(days = 1), 1.0)
     return int(resumo.total_centavos / dias)
-
-
-
-    
-    
-
 
 
     

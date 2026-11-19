@@ -10,9 +10,19 @@
 # Le variaveis do arquivo .env (token do bot etc.) sem deixa-las no codigo
 python-dotenv==1.0.1
 
+# Banco de fusos horarios. O Windows nao traz um, e sem ele
+# ZoneInfo("America/Sao_Paulo") nao funciona
+tzdata==2026.5
 
-# Requisicoes HTTP (usado no scraping do monitor de precos)
-requests==2.32.3
+
+# Requisicoes HTTP do monitor de precos. Imita a conexao do Chrome,
+# o que passa por bloqueios que recusam o "requests" comum
+curl_cffi==0.17.0
+
+# Navegador de verdade, usado quando a requisicao acima e bloqueada.
+# Depois do pip install, baixe o Chromium uma vez:
+#   python -m playwright install chromium
+playwright==1.65.2
 
 
 # Parser de HTML: transforma a pagina em uma arvore navegavel

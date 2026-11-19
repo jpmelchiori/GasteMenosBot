@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv 
 
@@ -44,3 +45,11 @@ TELEGRAM_TOKEN  = _obrigatorio("TELEGRAM_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'assistente.db'}"
 
 INTERVALO_CHECAGEM_MINUTOS = _inteiro("INTERVALO_CHECAGEM_MINUTOS", 60)
+
+# Quando a requisicao simples e bloqueada, tenta abrir a pagina num navegador
+# (Playwright). Ponha 0 no .env se nao quiser instalar o Chromium.
+USAR_NAVEGADOR = _inteiro("USAR_NAVEGADOR", 1) == 1
+
+# Fuso usado para decidir "que mes e hoje" e para mostrar datas.
+# O banco continua guardando tudo em UTC.
+FUSO = ZoneInfo(os.getenv("FUSO_HORARIO") or "America/Sao_Paulo")

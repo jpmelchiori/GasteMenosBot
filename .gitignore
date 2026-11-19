@@ -18,3 +18,6 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
+
+# Configuracao local do Claude Code (permissoes desta maquina)
+.claude/settings.local.json
