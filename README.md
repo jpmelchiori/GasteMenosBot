@@ -1,9 +1,5 @@
 # 💸 GasteMenos
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Telegram](https://img.shields.io/badge/python--telegram--bot-21-26A5E4?logo=telegram&logoColor=white)
-![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
-![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
 
 Bot para Telegram desenvolvido em Python que registra despesas a partir de texto livre e monitora automaticamente o preço de produtos em lojas online.
 
